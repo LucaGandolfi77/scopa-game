@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scopa - Gioco di Carte</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #2c5530, #4a7c59);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            text-align: center;
+            border-bottom: 2px solid #8fbc8f;
+        }
+
+        .header h1 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .score {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9em;
+        }
+
+        .game-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            gap: 15px;
+        }
+
+        .table {
+            background: rgba(0,0,0,0.2);
+            border-radius: 15px;
+            padding: 15px;
+            min-height: 120px;
+            border: 2px dashed #8fbc8f;
+            text-align: center;
+        }
+
+        .table h3 {
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .cards-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card {
+            width: 50px;
+            height: 70px;
+            background: white;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: black;
+            border: 2px solid #333;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.8em;
+            user-select: none;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .card.selected {
+            transform: translateY(-10px);
+            box-shadow: 0 8px 25px rgba(255,215,0,0.5);
+            border-color: gold;
+        }
+
+        .card.hearts, .card.diamonds {
+            color: #d32f2f;
+        }
+
+        .card.clubs, .card.spades {
+            color: #1976d2;
+        }
+
+        .player-area {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 15px;
+            border: 2px solid #8fbc8f;
+        }
+
+        .player-area.active {
+            border-color: gold;
+            box-shadow: 0 0 20px rgba(255,215,0,0.3);
+        }
+
+        .player-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .player-name {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .player-cards {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .player-cards::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .player-cards::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+
+        .player-cards::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 3px;
+        }
+
+        .controls {
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4caf50, #45a049);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #2196f3, #1976d2);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .message {
+            background: rgba(0,0,0,0.5);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+        }
+
+        .captures {
+            margin-top: 10px;
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+
+        .game-over {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .game-over-content {
+            background: linear-gradient(135deg, #2c5530, #4a7c59);
+            padding: 30px;
+            border-radius: 20px;
+            border: 3px solid gold;
+            text-align: center;
+            max-width: 90%;
+        }
+
+        .game-over h2 {
+            color: gold;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .final-scores {
+            margin: 20px 0;
+            font-size: 1.1em;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                width: 45px;
+                height: 63px;
+                font-size: 0.7em;
+            }
+            
+            .header h1 {
+                font-size: 1.5em;
+            }
+            
+            .btn {
+                padding: 10px;
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🃏 SCOPA 🃏</h1>
+        <div class="score">
+            <span>Giocatore 1: <span id="score1">0</span></span>
+            <span>Giocatore 2: <span id="score2">0</span></span>
+        </div>
+    </div>
+
+    <div class="game-area">
+        <div class="table">
+            <h3>Tavolo</h3>
+            <div id="table-cards" class="cards-container"></div>
+        </div>
+
+        <div id="player1-area" class="player-area">
+            <div class="player-info">
+                <span class="player-name">Giocatore 1</span>
+                <span class="captures">Prese: <span id="captures1">0</span></span>
+            </div>
+            <div id="player1-cards" class="player-cards"></div>
+        </div>
+
+        <div id="player2-area" class="player-area hidden">
+            <div class="player-info">
+                <span class="player-name">Giocatore 2</span>
+                <span class="captures">Prese: <span id="captures2">0</span></span>
+            </div>
+            <div id="player2-cards" class="player-cards"></div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div id="message" class="message">È il turno del Giocatore 1. Seleziona una carta e poi le carte del tavolo da prendere.</div>
+        
+        <div class="button-row">
+            <button id="play-btn" class="btn btn-primary">Gioca Carta</button>
+            <button id="take-btn" class="btn btn-secondary" disabled>Prendi Carte</button>
+        </div>
+        
+        <div class="button-row">
+            <button id="switch-btn" class="btn btn-danger">Cambia Giocatore</button>
+            <button id="new-game-btn" class="btn btn-secondary">Nuova Partita</button>
+        </div>
+    </div>
+
+    <div id="game-over" class="game-over hidden">
+        <div class="game-over-content">
+            <h2>🏆 PARTITA TERMINATA! 🏆</h2>
+            <div id="winner"></div>
+            <div class="final-scores">
+                <div>Giocatore 1: <span id="final-score1"></span> punti</div>
+                <div>Giocatore 2: <span id="final-score2"></span> punti</div>
+            </div>
+            <button onclick="startNewGame()" class="btn btn-primary">Nuova Partita</button>
+        </div>
+    </div>
+
+    <script>
+        class ScopaGame {
+            constructor() {
+                this.suits = ['hearts', 'diamonds', 'clubs', 'spades'];
+                this.suitSymbols = { hearts: '♥', diamonds: '♦', clubs: '♣', spades: '♠' };
+                this.values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+                this.deck = [];
+                this.tableCards = [];
+                this.players = [
+                    { hand: [], captures: [], score: 0 },
+                    { hand: [], captures: [], score: 0 }
+                ];
+                this.currentPlayer = 0;
+                this.selectedCard = null;
+                this.selectedTableCards = [];
+                this.gameOver = false;
+                this.round = 0;
+                
+                this.initializeGame();
+                this.bindEvents();
+            }
+
+            initializeGame() {
+                this.createDeck();
+                this.shuffleDeck();
+                this.dealInitialCards();
+                this.updateDisplay();
+                this.showCurrentPlayer();
+            }
+
+            createDeck() {
+                this.deck = [];
+                for (let suit of this.suits) {
+                    for (let value of this.values) {
+                        this.deck.push({ suit, value });
+                    }
+                }
+            }
+
+            shuffleDeck() {
+                for (let i = this.deck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.deck[i], this.deck[j]] = [this.deck[j], this.deck[i]];
+                }
+            }
+
+            dealInitialCards() {
+                // Distribuisci 3 carte per giocatore
+                for (let i = 0; i < 3; i++) {
+                    this.players[0].hand.push(this.deck.pop());
+                    this.players[1].hand.push(this.deck.pop());
+                }
+                
+                // Metti 4 carte sul tavolo
+                for (let i = 0; i < 4; i++) {
+                    this.tableCards.push(this.deck.pop());
+                }
+            }
+
+            bindEvents() {
+                document.getElementById('play-btn').addEventListener('click', () => this.playCard());
+                document.getElementById('take-btn').addEventListener('click', () => this.takeCards());
+                document.getElementById('switch-btn').addEventListener('click', () => this.switchPlayer());
+                document.getElementById('new-game-btn').addEventListener('click', () => this.startNewGame());
+            }
+
+            updateDisplay() {
+                this.displayTableCards();
+                this.displayPlayerCards(0);
+                this.displayPlayerCards(1);
+                this.updateScores();
+                this.updateMessage();
+            }
+
+            displayTableCards() {
+                const container = document.getElementById('table-cards');
+                container.innerHTML = '';
+                
+                this.tableCards.forEach((card, index) => {
+                    const cardElement = this.createCardElement(card, `table-${index}`);
+                    cardElement.addEventListener('click', () => this.selectTableCard(index));
+                    container.appendChild(cardElement);
+                });
+            }
+
+            displayPlayerCards(playerIndex) {
+                const container = document.getElementById(`player${playerIndex + 1}-cards`);
+                container.innerHTML = '';
+                
+                this.players[playerIndex].hand.forEach((card, index) => {
+                    const cardElement = this.createCardElement(card, `player${playerIndex}-${index}`);
+                    if (playerIndex === this.currentPlayer) {
+                        cardElement.addEventListener('click', () => this.selectPlayerCard(index));
+                    }
+                    container.appendChild(cardElement);
+                });
+            }
+
+            createCardElement(card, id) {
+                const element = document.createElement('div');
+                element.className = `card ${card.suit}`;
+                element.id = id;
+                element.innerHTML = `
+                    <div>${card.value}</div>
+                    <div>${this.suitSymbols[card.suit]}</div>
+                `;
+                return element;
+            }
+
+            selectPlayerCard(index) {
+                // Rimuovi selezione precedente
+                document.querySelectorAll('.card.selected').forEach(el => {
+                    el.classList.remove('selected');
+                });
+                
+                this.selectedCard = index;
+                this.selectedTableCards = [];
+                document.getElementById(`player${this.currentPlayer}-${index}`).classList.add('selected');
+                
+                document.getElementById('play-btn').disabled = false;
+                document.getElementById('take-btn').disabled = true;
+            }
+
+            selectTableCard(index) {
+                if (this.selectedCard === null) return;
+                
+                const cardElement = document.getElementById(`table-${index}`);
+                
+                if (this.selectedTableCards.includes(index)) {
+                    // Deseleziona
+                    this.selectedTableCards = this.selectedTableCards.filter(i => i !== index);
+                    cardElement.classList.remove('selected');
+                } else {
+                    // Seleziona
+                    this.selectedTableCards.push(index);
+                    cardElement.classList.add('selected');
+                }
+                
+                // Controlla se la combinazione è valida
+                if (this.selectedTableCards.length > 0) {
+                    const playerCard = this.players[this.currentPlayer].hand[this.selectedCard];
+                    const tableSum = this.selectedTableCards.reduce((sum, i) => 
+                        sum + this.tableCards[i].value, 0);
+                    
+                    if (playerCard.value === tableSum) {
+                        document.getElementById('take-btn').disabled = false;
+                    } else {
+                        document.getElementById('take-btn').disabled = true;
+                    }
+                } else {
+                    document.getElementById('take-btn').disabled = true;
+                }
+            }
+
+            playCard() {
+                if (this.selectedCard === null) return;
+                
+                // Gioca la carta sul tavolo
+                const card = this.players[this.currentPlayer].hand.splice(this.selectedCard, 1)[0];
+                this.tableCards.push(card);
+                
+                this.finalizeTurn();
+            }
+
+            takeCards() {
+                if (this.selectedCard === null || this.selectedTableCards.length === 0) return;
+                
+                const playerCard = this.players[this.currentPlayer].hand.splice(this.selectedCard, 1)[0];
+                
+                // Prendi le carte dal tavolo
+                const takenCards = [playerCard];
+                this.selectedTableCards.sort((a, b) => b - a); // Ordina in modo decrescente per rimozione
+                
+                for (let index of this.selectedTableCards) {
+                    takenCards.push(this.tableCards.splice(index, 1)[0]);
+                }
+                
+                this.players[this.currentPlayer].captures.push(...takenCards);
+                
+                // Controlla se è scopa
+                if (this.tableCards.length === 0) {
+                    this.players[this.currentPlayer].score++;
+                    this.showMessage('SCOPA! +1 punto');
+                }
+                
+                this.finalizeTurn();
+            }
+
+            finalizeTurn() {
+                this.selectedCard = null;
+                this.selectedTableCards = [];
+                
+                // Controlla se il round è finito (entrambi i giocatori senza carte)
+                if (this.players[0].hand.length === 0 && this.players[1].hand.length === 0) {
+                    this.endRound();
+                } else {
+                    // Passa al giocatore successivo
+                    this.currentPlayer = 1 - this.currentPlayer;
+                    this.updateDisplay();
+                    
+                    document.getElementById('play-btn').disabled = true;
+                    document.getElementById('take-btn').disabled = true;
+                    document.getElementById('switch-btn').style.display = 'block';
+                }
+            }
+
+            endRound() {
+                // Le carte rimanenti sul tavolo vanno all'ultimo che ha preso
+                let lastTaker = this.players[0].captures.length >= this.players[1].captures.length ? 0 : 1;
+                this.players[lastTaker].captures.push(...this.tableCards);
+                this.tableCards = [];
+                
+                this.calculateRoundPoints();
+                
+                // Controlla se la partita è finita
+                if (this.players[0].score >= 11 || this.players[1].score >= 11 || this.round >= 3) {
+                    this.endGame();
+                } else {
+                    this.startNewRound();
+                }
+            }
+
+            calculateRoundPoints() {
+                // Carte (chi ha più carte prende 1 punto)
+                const cards1 = this.players[0].captures.length;
+                const cards2 = this.players[1].captures.length;
+                if (cards1 > cards2) this.players[0].score++;
+                else if (cards2 > cards1) this.players[1].score++;
+                
+                // Denari (chi ha più carte di denari prende 1 punto)
+                const diamonds1 = this.players[0].captures.filter(c => c.suit === 'diamonds').length;
+                const diamonds2 = this.players[1].captures.filter(c => c.suit === 'diamonds').length;
+                if (diamonds1 > diamonds2) this.players[0].score++;
+                else if (diamonds2 > diamonds1) this.players[1].score++;
+                
+                // Settebello (7 di denari)
+                if (this.players[0].captures.some(c => c.suit === 'diamonds' && c.value === 7)) {
+                    this.players[0].score++;
+                }
+                if (this.players[1].captures.some(c => c.suit === 'diamonds' && c.value === 7)) {
+                    this.players[1].score++;
+                }
+                
+                // Primiera (calcolo semplificato)
+                const primiera1 = this.calculatePrimiera(this.players[0].captures);
+                const primiera2 = this.calculatePrimiera(this.players[1].captures);
+                if (primiera1 > primiera2) this.players[0].score++;
+                else if (primiera2 > primiera1) this.players[1].score++;
+            }
+
+            calculatePrimiera(captures) {
+                const suitBest = {};
+                const primieraValues = {1: 16, 2: 12, 3: 13, 4: 14, 5: 15, 6: 18, 7: 21, 8: 10, 9: 10, 10: 10};
+                
+                for (let card of captures) {
+                    if (!suitBest[card.suit] || primieraValues[card.value] > primieraValues[suitBest[card.suit]]) {
+                        suitBest[card.suit] = card.value;
+                    }
+                }
+                
+                if (Object.keys(suitBest).length < 4) return 0;
+                return Object.values(suitBest).reduce((sum, value) => sum + primieraValues[value], 0);
+            }
+
+            startNewRound() {
+                this.round++;
+                this.players[0].captures = [];
+                this.players[1].captures = [];
+                this.createDeck();
+                this.shuffleDeck();
+                this.dealInitialCards();
+                this.updateDisplay();
+            }
+
+            endGame() {
+                const winner = this.players[0].score > this.players[1].score ? 1 : 
+                              this.players[1].score > this.players[0].score ? 2 : 0;
+                
+                document.getElementById('winner').innerHTML = winner === 0 ? 
+                    '🤝 PAREGGIO!' : `🏆 VINCE IL GIOCATORE ${winner}!`;
+                
+                document.getElementById('final-score1').textContent = this.players[0].score;
+                document.getElementById('final-score2').textContent = this.players[1].score;
+                
+                document.getElementById('game-over').classList.remove('hidden');
+                this.gameOver = true;
+            }
+
+            switchPlayer() {
+                this.hideCurrentPlayer();
+                this.currentPlayer = 1 - this.currentPlayer;
+                this.showCurrentPlayer();
+                document.getElementById('switch-btn').style.display = 'none';
+            }
+
+            showCurrentPlayer() {
+                document.getElementById(`player${this.currentPlayer + 1}-area`).classList.remove('hidden');
+                document.getElementById(`player${this.currentPlayer + 1}-area`).classList.add('active');
+                document.getElementById(`player${1 - this.currentPlayer + 1}-area`).classList.add('hidden');
+                document.getElementById(`player${1 - this.currentPlayer + 1}-area`).classList.remove('active');
+            }
+
+            hideCurrentPlayer() {
+                document.getElementById(`player${this.currentPlayer + 1}-area`).classList.remove('active');
+            }
+
+            updateScores() {
+                document.getElementById('score1').textContent = this.players[0].score;
+                document.getElementById('score2').textContent = this.players[1].score;
+                document.getElementById('captures1').textContent = this.players[0].captures.length;
+                document.getElementById('captures2').textContent = this.players[1].captures.length;
+            }
+
+            updateMessage() {
+                const message = `È il turno del Giocatore ${this.currentPlayer + 1}. ${
+                    this.selectedCard === null ? 
+                    'Seleziona una carta dalla tua mano.' : 
+                    'Seleziona le carte del tavolo da prendere o clicca "Gioca Carta".'
+                }`;
+                document.getElementById('message').textContent = message;
+            }
+
+            showMessage(text) {
+                const messageEl = document.getElementById('message');
+                const originalText = messageEl.textContent;
+                messageEl.textContent = text;
+                setTimeout(() => {
+                    messageEl.textContent = originalText;
+                }, 2000);
+            }
+
+            startNewGame() {
+                this.players = [
+                    { hand: [], captures: [], score: 0 },
+                    { hand: [], captures: [], score: 0 }
+                ];
+                this.currentPlayer = 0;
+                this.selectedCard = null;
+                this.selectedTableCards = [];
+                this.gameOver = false;
+                this.round = 0;
+                
+                document.getElementById('game-over').classList.add('hidden');
+                this.initializeGame();
+            }
+        }
+
+        // Inizializza il gioco
+        let game = new ScopaGame();
+
+        function startNewGame() {
+            game.startNewGame();
+        }
+    </script>
+</body>
+</html>
